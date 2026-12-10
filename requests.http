@@ -1,43 +1,84 @@
+@api = http://localhost:4000/api
+
 ### Kiểm tra server
-GET http://localhost:4000/api/health
+GET {{api}}/health
 
-### Lấy tất cả sản phẩm
-GET http://localhost:4000/api/products
+### Lấy danh sách danh mục
+GET {{api}}/categories
 
-### Tìm kiếm theo tên và danh mục
-GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+### Lấy danh sách sản phẩm (phân trang, sắp xếp)
+GET {{api}}/products?sort=price_asc&page=1&limit=12
 
-### Lấy 1 sản phẩm
-GET http://localhost:4000/api/products/2
+### Tìm kiếm sản phẩm theo từ khóa và danh mục
+GET {{api}}/products?keyword=thun&categoryId=1
 
-### Thêm sản phẩm
-POST http://localhost:4000/api/products
+### Lấy chi tiết sản phẩm
+GET {{api}}/products/2
+
+### Lấy sản phẩm sai ID (mong đợi 400)
+GET {{api}}/products/abc
+
+### Thêm sản phẩm mới
+POST {{api}}/products
 Content-Type: application/json
 
 {
   "name": "Mũ lưỡi trai",
   "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
+  "stock": 30,
+  "categoryId": 4,
+  "image": "",
+  "description": "Mũ cotton thoáng mát"
 }
 
 ### Thêm sản phẩm sai dữ liệu (mong đợi 400)
-POST http://localhost:4000/api/products
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "",
-  "price": -5
+  "name": "A",
+  "price": -10
 }
 
 ### Sửa sản phẩm
-PUT http://localhost:4000/api/products/1
+PUT {{api}}/products/1
 Content-Type: application/json
 
 {
+  "name": "Áo thun basic",
   "price": 135000,
-  "stock": 10
+  "stock": 10,
+  "categoryId": 1,
+  "image": "/images/ao-thun.jpg",
+  "description": "Áo thun cotton 100%, form regular, thấm hút mồ hôi tốt."
 }
 
-### Xóa sản phẩm
-DELETE http://localhost:4000/api/products/6
+### Đặt hàng (Transaction)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn A",
+  "phone": "0901234567",
+  "address": "123 Đường Lê Lợi, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 1 }
+  ]
+}
+
+### Đặt hàng vượt quá tồn kho (mong đợi 409)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn B",
+  "phone": "0901234568",
+  "address": "456 Đường Nguyễn Huệ, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 3, "quantity": 1 }
+  ]
+}
+
+### Xem chi tiết đơn hàng
+GET {{api}}/orders/1
