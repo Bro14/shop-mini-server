@@ -11,7 +11,8 @@ z.config(z.locales.vi());
 
 const app = express();
 
-app.use(cors());
+// Chỉ cho phép front-end của mình gọi API
+app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
