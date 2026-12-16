@@ -71,3 +71,12 @@ export async function findById(id) {
   );
   return { ...order, items };
 }
+
+export async function findByUser(userId) {
+  const { rows } = await pool.query(
+    `SELECT id, total, status, created_at AS "createdAt"
+     FROM orders WHERE user_id = $1 ORDER BY id DESC`,
+    [userId]
+  );
+  return rows;
+}

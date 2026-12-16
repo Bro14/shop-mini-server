@@ -34,14 +34,13 @@ export async function findAll({ keyword, categoryId, sort = "newest", page = 1, 
   const limitParam = `$${params.length + 1}`;
   const offsetParam = `$${params.length + 2}`;
 
-  const { rows: items } = await pool.query(
-    `${SELECT_PRODUCT} ${whereSql} ORDER BY ${orderSql} LIMIT ${limitParam} OFFSET ${offsetParam}`,
-    [...params, limit, offset]
-  );
-  const { rows: countRows } = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM products p ${whereSql}`,
-    params
-  );
+  const [{ rows: items }, { rows: countRows }] = await Promise.all([
+    pool.query(
+      `${SELECT_PRODUCT} ${whereSql} ORDER BY ${orderSql} LIMIT ${limitParam} OFFSET ${offsetParam}`,
+      [...params, limit, offset]
+    ),
+    pool.query(`SELECT COUNT(*)::int AS total FROM products p ${whereSql}`, params),
+  ]);
   const total = countRows[0].total;
 
   return { items, total, page, totalPages: Math.max(1, Math.ceil(total / limit)) };
