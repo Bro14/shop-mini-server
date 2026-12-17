@@ -24,6 +24,22 @@ export async function requireAuth(req, res, next) {
   next();
 }
 
+// Tùy chọn đăng nhập: nếu có token hợp lệ thì gắn req.user, không thì bỏ qua
+export async function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
+  if (scheme === "Bearer" && token) {
+    try {
+      const payload = verifyToken(token);
+      const user = await User.findById(payload.sub);
+      if (user) req.user = user;
+    } catch {
+      // Token hết hạn hoặc không hợp lệ -> xem như khách
+    }
+  }
+  next();
+}
+
 // Phân quyền: chỉ cho phép các vai trò được liệt kê
 export const requireRole = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) {

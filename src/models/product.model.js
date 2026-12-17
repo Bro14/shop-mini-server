@@ -3,9 +3,19 @@ import { pool } from "../config/db.js";
 // Đổi tên cột sang camelCase để front-end dùng thẳng
 const SELECT_PRODUCT = `
   SELECT p.id, p.name, p.price, p.image_url AS image, p.description, p.stock,
-         p.category_id AS "categoryId", c.name AS category
+         p.category_id AS "categoryId", c.name AS category,
+         p.is_featured AS "isFeatured",
+         COALESCE(r.avg_rating, 0)::float AS "avgRating",
+         COALESCE(r.review_count, 0)::int AS "reviewCount"
   FROM products p
-  JOIN categories c ON c.id = p.category_id`;
+  JOIN categories c ON c.id = p.category_id
+  LEFT JOIN (
+    SELECT product_id,
+           ROUND(AVG(rating)::numeric, 1) AS avg_rating,
+           COUNT(*) AS review_count
+    FROM reviews
+    GROUP BY product_id
+  ) r ON r.product_id = p.id`;
 
 const ORDER_BY = {
   newest: "p.id DESC",
@@ -13,7 +23,7 @@ const ORDER_BY = {
   price_desc: "p.price DESC",
 };
 
-export async function findAll({ keyword, categoryId, sort = "newest", page = 1, limit = 12 }) {
+export async function findAll({ keyword, categoryId, featured, sort = "newest", page = 1, limit = 12 }) {
   const where = [];
   const params = [];
 
@@ -24,6 +34,9 @@ export async function findAll({ keyword, categoryId, sort = "newest", page = 1, 
   if (categoryId) {
     params.push(categoryId);
     where.push(`p.category_id = $${params.length}`);
+  }
+  if (featured) {
+    where.push("p.is_featured = true");
   }
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
@@ -53,10 +66,18 @@ export async function findById(id) {
 
 export async function create(data) {
   const { rows } = await pool.query(
-    `INSERT INTO products (name, price, image_url, description, stock, category_id)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO products (name, price, image_url, description, stock, category_id, is_featured)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [data.name, data.price, data.image ?? null, data.description ?? null, data.stock ?? 0, data.categoryId]
+    [
+      data.name,
+      data.price,
+      data.image ?? null,
+      data.description ?? null,
+      data.stock ?? 0,
+      data.categoryId,
+      Boolean(data.isFeatured),
+    ]
   );
   return findById(rows[0].id);
 }
@@ -64,9 +85,18 @@ export async function create(data) {
 export async function update(id, data) {
   const { rowCount } = await pool.query(
     `UPDATE products
-     SET name = $1, price = $2, image_url = $3, description = $4, stock = $5, category_id = $6
-     WHERE id = $7`,
-    [data.name, data.price, data.image ?? null, data.description ?? null, data.stock, data.categoryId, id]
+     SET name = $1, price = $2, image_url = $3, description = $4, stock = $5, category_id = $6, is_featured = $7
+     WHERE id = $8`,
+    [
+      data.name,
+      data.price,
+      data.image ?? null,
+      data.description ?? null,
+      data.stock,
+      data.categoryId,
+      Boolean(data.isFeatured),
+      id,
+    ]
   );
   if (rowCount === 0) return undefined;
   return findById(id);

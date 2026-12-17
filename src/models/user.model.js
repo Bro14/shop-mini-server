@@ -23,3 +23,19 @@ export async function create({ fullName, email, passwordHash, role = "customer" 
   );
   return findById(rows[0].id);
 }
+
+export async function findAll() {
+  const { rows } = await pool.query(`SELECT ${PUBLIC_FIELDS} FROM users ORDER BY id ASC`);
+  return rows;
+}
+
+export async function updateRole(id, role) {
+  const { rowCount } = await pool.query("UPDATE users SET role = $1 WHERE id = $2", [role, id]);
+  if (rowCount === 0) return undefined;
+  return findById(id);
+}
+
+export async function remove(id) {
+  const { rowCount } = await pool.query("DELETE FROM users WHERE id = $1", [id]);
+  return rowCount > 0;
+}

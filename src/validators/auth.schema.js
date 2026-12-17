@@ -11,6 +11,6 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Email không hợp lệ")),
+  email: z.string().trim().toLowerCase().min(1, "Nhập email hoặc tài khoản"),
   password: z.string().min(1, "Nhập mật khẩu"),
 });
